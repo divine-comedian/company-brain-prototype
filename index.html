@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>company brain — hivemind prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --background:#262626;--surface-form:#454545;--menu-bg:#3E3E3E;
+    --text-primary:#F6F6F6;--text-secondary:#888888;--primary:#FFFF6A;--off-white:#F5F5F5;--border:#B0B0B0;
+    --status-blue:#3B7DE8;--status-coral:#F47474;--status-green:#0AA74E;--status-pink:#FF29E8;
+    --radius:15px;--font-sans:'Inter',sans-serif;--font-heading:'DM Mono','ABCMaxiRoundMono',monospace;--sidebar-w:240px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--background);color:var(--text-primary);font-family:var(--font-sans);font-size:16px;line-height:1.7;min-height:100vh}
+  h1,h2,h3,h4{font-family:var(--font-heading);font-weight:500;letter-spacing:-.01em;line-height:1.2}
+  ::selection{background:rgba(255,255,106,.3);color:#3E3E3E}
+  ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--text-secondary);border-radius:3px}
+  button{font-family:inherit;cursor:pointer}a{color:inherit}
+
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:var(--sidebar-w);flex:0 0 var(--sidebar-w);background:#222;border-right:1px solid rgba(255,255,255,.06);
+    display:flex;flex-direction:column;padding:22px 16px;position:sticky;top:0;height:100vh}
+  .wordmark{font-family:var(--font-heading);text-transform:uppercase;letter-spacing:.18em;font-size:15px;color:#fff;text-shadow:0 0 20px rgba(255,255,255,.25);padding:6px 8px 22px}
+  .nav{display:flex;flex-direction:column;gap:2px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--text-secondary);font-size:14px;text-decoration:none}
+  .nav-item:hover{background:rgba(255,255,255,.04);color:var(--text-primary)}
+  .nav-item.active{background:rgba(255,255,106,.08);color:var(--primary)}
+  .sidebar .spacer{flex:1}
+  .ctx-toggle{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,106,.4);background:rgba(255,255,106,.05);color:var(--text-primary);border-radius:10px;padding:7px 10px;font-size:14px;width:100%;justify-content:space-between}
+  .userbar{display:flex;align-items:center;gap:10px;padding:10px 6px 0;color:var(--text-secondary);font-size:13px}
+
+  .main{flex:1;min-width:0;padding:34px 60px 80px}
+  .container{max-width:60rem;margin:0 auto}
+
+  .tabs{display:flex;justify-content:center;margin-bottom:28px}
+  .tablist{display:inline-flex;gap:4px;background:var(--menu-bg);border-radius:12px;padding:5px;height:48px}
+  .tab{border:none;background:transparent;color:var(--text-secondary);padding:0 18px;border-radius:9px;font-size:15px;display:inline-flex;align-items:center}
+  .tab:hover{color:var(--text-primary)}
+  .tab.active{background:var(--surface-form);color:var(--primary)}
+  .pane{display:none}.pane.show{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .placeholder{border:1px solid rgba(255,255,106,.35);background:rgba(255,255,106,.05);border-radius:12px;padding:28px}
+  .placeholder h2{font-size:20px;margin-bottom:6px}.placeholder p{color:var(--text-secondary);font-size:15px}
+
+  .cb-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:6px}
+  .cb-head h1{font-size:30px}
+  .cb-sub{color:var(--text-secondary);font-size:15px;max-width:52ch;margin-top:8px}
+  .btn{border-radius:10px;padding:9px 16px;font-size:14px;font-weight:500;border:1px solid transparent;white-space:nowrap}
+  .btn-secondary{background:#E7E7E7;color:#262626;border-color:#3E3E3E}.btn-secondary:hover{background:#d6d6d6}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-primary)}.btn-ghost:hover{background:rgba(255,255,255,.05)}
+
+  .libnote{display:flex;align-items:center;gap:10px;margin:18px 0 6px;font-size:13px;color:var(--text-secondary);
+    border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 14px;background:rgba(255,255,255,.02)}
+  .libnote b{color:var(--text-primary);font-weight:600}
+  .swatch{width:9px;height:9px;border-radius:2px;display:inline-block}
+
+  .contribs{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0 6px}
+  .chip{display:inline-flex;align-items:center;gap:9px;background:var(--surface-form);border:1px solid rgba(255,255,255,.06);border-radius:999px;padding:5px 13px 5px 5px;font-size:13px}
+  .chip .role{color:var(--text-secondary);font-size:12px}
+  .avatar{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#1c1c1c;font-family:var(--font-heading)}
+
+  .section-label{font-family:var(--font-heading);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-secondary);margin:34px 0 14px;display:flex;align-items:center;gap:10px}
+  .section-label .hint{font-family:var(--font-sans);letter-spacing:0;text-transform:none;font-size:12.5px;color:var(--text-secondary);opacity:.8}
+
+  /* ---- company pulse ---- */
+  .pulse{display:flex;flex-direction:column;gap:8px}
+  .pdigest{font-size:13px;color:var(--text-secondary);margin-bottom:6px}
+  .pitem{display:grid;grid-template-columns:84px 1fr auto;gap:14px;align-items:start;background:var(--surface-form);border-radius:12px;padding:13px 16px;border-left:3px solid var(--border)}
+  .pitem.retail{border-left-color:var(--status-blue)}
+  .pitem.product{border-left-color:var(--status-green)}
+  .pitem.bd{border-left-color:var(--status-pink)}
+  .ptag{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;padding:3px 8px;border-radius:6px;align-self:start;white-space:nowrap}
+  .ptag.retail{color:#9cc4ff;background:rgba(59,125,232,.18)}
+  .ptag.product{color:#7fe0a8;background:rgba(10,167,78,.18)}
+  .ptag.bd{color:#ff9cf0;background:rgba(255,41,232,.16)}
+  .pbody .pt{font-size:14.5px;font-weight:500;margin-bottom:3px}
+  .pbody .touch{font-size:12px;color:var(--text-secondary)}
+  .pbody .touch a{color:#bdbdbd;text-decoration:underline;text-underline-offset:2px}
+  .pmeta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);white-space:nowrap}
+
+  /* ---- coverage grid ---- */
+  .cov{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .dcard{background:var(--surface-form);border-radius:var(--radius);padding:15px 16px}
+  .dcard h3{font-size:15px;font-family:var(--font-sans);font-weight:600;letter-spacing:0;margin-bottom:8px}
+  .dcard .owners{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  .dcard .owners .avatar{width:24px;height:24px}
+  .dcard .depth{font-size:12px;color:var(--text-secondary)}
+  .dcard .ownername{font-size:12.5px;color:var(--text-primary)}
+  .dcard.gap{border:1px dashed var(--status-coral);background:transparent}
+  .dcard.gap h3{color:var(--text-primary)}
+  .dcard.gap .depth{color:#f79a9a}
+
+  /* ---- alignment cards ---- */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .hcard{background:var(--surface-form);border-radius:var(--radius);padding:15px 18px;border-left:3px solid var(--border);cursor:pointer;transition:.2s}
+  .hcard:hover{transform:translateY(-2px);box-shadow:4px 4px 14px rgba(0,0,0,.25)}
+  .hcard.converge{border-left-color:var(--status-green)}.hcard.diverge{border-left-color:var(--status-coral)}
+  .hcard .tagrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .pill{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;padding:3px 8px;border-radius:999px}
+  .pill.converge{background:rgba(10,167,78,.18);color:#5fe0a0}.pill.diverge{background:rgba(244,116,116,.16);color:#f79a9a}
+  .hcard h3{font-size:16px;margin-bottom:6px;font-family:var(--font-sans);font-weight:600;letter-spacing:0}
+  .hcard .who{display:flex;margin-bottom:8px}
+  .hcard .who .avatar{width:22px;height:22px;margin-right:-6px;border:2px solid var(--surface-form)}
+  .hcard .blurb{color:var(--text-secondary);font-size:13px;line-height:1.5}
+  .hcard .detail{display:none;margin-top:12px;border-top:1px solid rgba(255,255,255,.08);padding-top:11px}
+  .hcard.open .detail{display:block}
+  .quote{font-size:12.5px;padding:6px 0;display:flex;gap:10px}.quote .avatar{width:20px;height:20px;flex:0 0 20px}
+  .quote .qt{color:var(--text-secondary)}.quote .qt b{color:var(--text-primary);font-weight:600}
+
+  /* ---- nodes table ---- */
+  .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .fpill{border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--text-secondary);border-radius:999px;padding:5px 13px;font-size:13px}
+  .fpill.active{border-color:var(--primary);color:var(--primary)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  thead th{text-align:left;font-family:var(--font-heading);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-secondary);font-weight:500;padding:0 12px 10px}
+  tbody tr{border-top:1px solid rgba(255,255,255,.07)}tbody td{padding:13px 12px;vertical-align:top}
+  .node-title{font-weight:600;margin-bottom:3px}.node-abstract{color:var(--text-secondary);font-size:12.5px;line-height:1.4}
+  .badge{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:11px;color:var(--off-white)}
+  .matches{display:flex;flex-wrap:wrap;gap:5px}.mtag{font-size:11px;color:var(--text-secondary);background:rgba(255,255,255,.05);border-radius:6px;padding:2px 7px}
+  .cell-contrib{display:flex;align-items:center;gap:8px;white-space:nowrap}.cell-contrib .avatar{width:24px;height:24px}
+
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:60}
+  .scrim.show{display:flex}
+  .modal{background:var(--surface-form);border-radius:var(--radius);width:440px;max-width:92vw;padding:24px;border:1px solid rgba(255,255,255,.08)}
+  .modal h3{font-size:19px;margin-bottom:6px}.modal p{color:var(--text-secondary);font-size:14px;margin-bottom:16px}
+  .drop{border:1px dashed var(--text-secondary);border-radius:12px;padding:26px;text-align:center;color:var(--text-secondary);font-size:14px;margin-bottom:14px}
+  .modal .row{display:flex;justify-content:flex-end;gap:10px}
+
+  @media(max-width:900px){.cov{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr}.sidebar{display:none}.main{padding:24px 18px 60px}.pitem{grid-template-columns:70px 1fr}.pmeta{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="wordmark">hivemind</div>
+    <nav class="nav">
+      <a class="nav-item" href="#">▱ chat</a>
+      <a class="nav-item" href="#">◳ projects</a>
+      <a class="nav-item" href="#">▤ library</a>
+      <a class="nav-item active" href="#">◇ team</a>
+    </nav>
+    <div class="spacer"></div>
+    <button class="ctx-toggle"><span>▦ lumea</span><span style="color:var(--text-secondary)">⌄</span></button>
+    <div class="userbar"><span class="avatar" style="background:#FFFF6A">p</span> priya · founder</div>
+  </aside>
+
+  <main class="main">
+    <div class="container">
+      <div class="tabs">
+        <div class="tablist">
+          <button class="tab" data-tab="info">team info</button>
+          <button class="tab" data-tab="members">members</button>
+          <button class="tab active" data-tab="brain">company brain</button>
+        </div>
+      </div>
+
+      <section class="pane" data-pane="info"><div class="placeholder"><h2>team info</h2><p>name, shared context, and team files live here (existing surface).</p></div></section>
+      <section class="pane" data-pane="members"><div class="placeholder"><h2>members</h2><p>roster, seat usage, and invitations live here (existing surface).</p></div></section>
+
+      <section class="pane show" data-pane="brain">
+        <div class="cb-head">
+          <div>
+            <h1>company brain</h1>
+            <p class="cb-sub">everything lumea knows about lumea, in one place. each person contributes their corner; hivemind keeps the team in sync and grounds every chat in it.</p>
+          </div>
+          <button class="btn btn-secondary" onclick="openUpload()">add to brain</button>
+        </div>
+
+        <div class="libnote">
+          <span class="swatch" style="background:var(--primary)"></span>
+          <span><b>library</b> brings the marketing expertise (global, from hivemind). <b>company brain</b> brings lumea's own context — formulation, retail, supply chain. chat blends both.</span>
+        </div>
+
+        <div class="contribs">
+          <span class="chip"><span class="avatar" style="background:#FFE08A">p</span> priya <span class="role">founder</span></span>
+          <span class="chip"><span class="avatar" style="background:#9ED9A6">d</span> devon <span class="role">product / formulation</span></span>
+          <span class="chip"><span class="avatar" style="background:#F7B36B">ma</span> mara <span class="role">brand &amp; content</span></span>
+          <span class="chip"><span class="avatar" style="background:#7CC4FF">t</span> tomás <span class="role">retail &amp; bd</span></span>
+          <span class="chip"><span class="avatar" style="background:#C9A0FF">a</span> aisha <span class="role">ops / supply</span></span>
+        </div>
+
+        <!-- ALIGNMENT & TENSION (hero) -->
+        <div class="section-label">alignment &amp; tension <span class="hint">— where your people quietly agree, and where they clash. the conversations worth having.</span></div>
+        <div class="grid3">
+          <div class="hcard diverge" onclick="this.classList.toggle('open')">
+            <div class="tagrow"><span class="pill diverge">⚡ tension</span><span style="color:var(--text-secondary);font-size:12px">brand ↔ product</span></div>
+            <h3>positioning: "clean &amp; gentle" vs "clinically effective"</h3>
+            <div class="who"><span class="avatar" style="background:#F7B36B">ma</span><span class="avatar" style="background:#9ED9A6">d</span></div>
+            <div class="blurb">mara's brand work leans clean/sensorial, devon's formulation notes lean clinical/active-led. same product, two stories. tap to compare.</div>
+            <div class="detail">
+              <div class="quote"><span class="avatar" style="background:#F7B36B">ma</span><span class="qt"><b>mara</b> — "our buyer wants clean, calming, ritual. 'clinical' reads cold and scares the sensitive-skin crowd."</span></div>
+              <div class="quote"><span class="avatar" style="background:#9ED9A6">d</span><span class="qt"><b>devon</b> — "the actives are our moat. if we hide the efficacy story we compete on vibes against everyone."</span></div>
+            </div>
+          </div>
+          <div class="hcard diverge" onclick="this.classList.toggle('open')">
+            <div class="tagrow"><span class="pill diverge">⚡ tension</span><span style="color:var(--text-secondary);font-size:12px">ops ↔ bd</span></div>
+            <h3>launch timing: august commit vs componentry reality</h3>
+            <div class="who"><span class="avatar" style="background:#C9A0FF">a</span><span class="avatar" style="background:#7CC4FF">t</span></div>
+            <div class="blurb">tomás committed sephora for august; aisha's packaging lead times say that's tight. the brain caught it from the pulse. tap to compare.</div>
+            <div class="detail">
+              <div class="quote"><span class="avatar" style="background:#7CC4FF">t</span><span class="qt"><b>tomás</b> — "the reset is august. we don't get another door window until q1. we have to make it."</span></div>
+              <div class="quote"><span class="avatar" style="background:#C9A0FF">a</span><span class="qt"><b>aisha</b> — "90-day lead on glass means we lock the order this week, zero formula changes after. one tweak and august slips."</span></div>
+            </div>
+          </div>
+          <div class="hcard converge" onclick="this.classList.toggle('open')">
+            <div class="tagrow"><span class="pill converge">⟳ aligned</span><span style="color:var(--text-secondary);font-size:12px">founder + bd</span></div>
+            <h3>growth: retail-led, not dtc-first</h3>
+            <div class="who"><span class="avatar" style="background:#FFE08A">p</span><span class="avatar" style="background:#7CC4FF">t</span></div>
+            <div class="blurb">priya and tomás independently land on retail shelves as the wedge, dtc as follow-on. tap to compare.</div>
+            <div class="detail">
+              <div class="quote"><span class="avatar" style="background:#FFE08A">p</span><span class="qt"><b>priya</b> — "discovery for skincare happens in-aisle. dtc cac is brutal cold; retail does the trust work."</span></div>
+              <div class="quote"><span class="avatar" style="background:#7CC4FF">t</span><span class="qt"><b>tomás</b> — "land the doors first. dtc converts the people who already touched us at sephora."</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMPANY PULSE -->
+        <div class="section-label">company pulse <span class="hint">— what changed this week, so nobody's out of the loop</span></div>
+        <div class="pulse">
+          <div class="pdigest">6 updates this week · 3 product · 2 retail/client · 1 bd</div>
+
+          <div class="pitem retail"><span class="ptag retail">retail</span>
+            <div class="pbody"><div class="pt">sephora pilot confirmed — 12 doors, launching august</div>
+            <div class="touch">touches <a>retail &amp; wholesale</a> · <a>q3 launch plan</a> · raised by tomás</div></div>
+            <div class="pmeta"><span class="avatar" style="background:#7CC4FF">t</span>2d ago</div></div>
+
+          <div class="pitem product"><span class="ptag product">product</span>
+            <div class="pbody"><div class="pt">v3 vitamin-c serum reformulated — oxidation issue fixed, stability passed</div>
+            <div class="touch">touches <a>formulation &amp; ingredients</a> · <a>regulatory</a> · raised by devon</div></div>
+            <div class="pmeta"><span class="avatar" style="background:#9ED9A6">d</span>3d ago</div></div>
+
+          <div class="pitem bd"><span class="ptag bd">bd</span>
+            <div class="pbody"><div class="pt">korean distributor in talks — samples sent, awaiting feedback</div>
+            <div class="touch">touches <a>retail &amp; wholesale</a> · <a>regulatory (kfda)</a> · raised by tomás</div></div>
+            <div class="pmeta"><span class="avatar" style="background:#7CC4FF">t</span>4d ago</div></div>
+
+          <div class="pitem product"><span class="ptag product">product</span>
+            <div class="pbody"><div class="pt">spf line delayed — fda monograph compliance review</div>
+            <div class="touch">touches <a>regulatory</a> · <a>q4 roadmap</a> · raised by devon</div></div>
+            <div class="pmeta"><span class="avatar" style="background:#9ED9A6">d</span>5d ago</div></div>
+
+          <div class="pitem retail"><span class="ptag retail">client</span>
+            <div class="pbody"><div class="pt">creator seeding program live — 5 mid-tier skincare creators</div>
+            <div class="touch">touches <a>brand &amp; content</a> · <a>q3 launch plan</a> · raised by mara</div></div>
+            <div class="pmeta"><span class="avatar" style="background:#F7B36B">ma</span>6d ago</div></div>
+        </div>
+
+        <!-- KNOWLEDGE COVERAGE -->
+        <div class="section-label">knowledge coverage <span class="hint">— who holds what, and where the gaps are</span></div>
+        <div class="cov">
+          <div class="dcard"><h3>formulation &amp; ingredients</h3><div class="owners"><span class="avatar" style="background:#9ED9A6">d</span><span class="ownername">devon</span></div><div class="depth">38 nodes · deep</div></div>
+          <div class="dcard"><h3>regulatory &amp; compliance</h3><div class="owners"><span class="avatar" style="background:#9ED9A6">d</span><span class="ownername">devon</span></div><div class="depth">12 nodes</div></div>
+          <div class="dcard"><h3>retail &amp; wholesale</h3><div class="owners"><span class="avatar" style="background:#7CC4FF">t</span><span class="ownername">tomás</span></div><div class="depth">27 nodes · deep</div></div>
+          <div class="dcard"><h3>brand &amp; positioning</h3><div class="owners"><span class="avatar" style="background:#F7B36B">ma</span><span class="ownername">mara</span></div><div class="depth">31 nodes · deep</div></div>
+          <div class="dcard"><h3>supply chain &amp; ops</h3><div class="owners"><span class="avatar" style="background:#C9A0FF">a</span><span class="ownername">aisha</span></div><div class="depth">19 nodes</div></div>
+          <div class="dcard gap"><h3>customer support &amp; reviews</h3><div class="depth">⚠ no contributor yet — blind spot</div></div>
+        </div>
+
+        <!-- NODES -->
+        <div class="section-label">all nodes</div>
+        <div class="filters">
+          <button class="fpill active" data-f="all">all</button>
+          <button class="fpill" data-f="priya">priya</button>
+          <button class="fpill" data-f="devon">devon</button>
+          <button class="fpill" data-f="mara">mara</button>
+          <button class="fpill" data-f="tomas">tomás</button>
+          <button class="fpill" data-f="aisha">aisha</button>
+        </div>
+        <table>
+          <thead><tr><th style="width:42%">node</th><th>contributor</th><th>type</th><th>matches</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim">
+  <div class="modal">
+    <h3>add to brain</h3>
+    <p>upload a vault export, docs, or call notes. we distill it into the brain and discard the raw files.</p>
+    <div class="drop">drop a .zip or files here, or click to browse</div>
+    <p style="font-size:12px">whatever you add is visible to your lumea team.</p>
+    <div class="row"><button class="btn btn-ghost" onclick="closeUpload()">cancel</button><button class="btn btn-secondary" onclick="closeUpload()">add &amp; distill</button></div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('show'));
+    document.querySelector('.pane[data-pane="'+t.dataset.tab+'"]').classList.add('show');
+  }));
+
+  const AV={priya:['p','#FFE08A'],devon:['d','#9ED9A6'],mara:['ma','#F7B36B'],tomas:['t','#7CC4FF'],aisha:['a','#C9A0FF']};
+  const NAME={priya:'priya',devon:'devon',mara:'mara',tomas:'tomás',aisha:'aisha'};
+  const NODES=[
+    {who:'devon',type:'formulation',title:'niacinamide + zinc base at 4%',abstract:'sweet spot for oil control without irritation in our trials',matches:['formulation','actives']},
+    {who:'devon',type:'regulatory',title:'spf claims need fda monograph path',abstract:'otc drug pathway, not cosmetic — adds 6-9 months',matches:['regulatory','spf']},
+    {who:'tomas',type:'relationship',title:'sephora buyer prefers q3 resets',abstract:'pitch windows close ~5 months before shelf date',matches:['retail','timing']},
+    {who:'tomas',type:'playbook',title:'wholesale margin floor is 55%',abstract:'below this, retail mix turns unprofitable at our cogs',matches:['retail','pricing']},
+    {who:'mara',type:'doctrine',title:'sensitive-skin buyer leads our funnel',abstract:'fear of reaction is the dominant purchase blocker',matches:['brand','audience']},
+    {who:'mara',type:'pattern',title:'ritual framing outperforms ingredient lists',abstract:'sensorial story converts better than actives copy',matches:['brand','positioning']},
+    {who:'priya',type:'doctrine',title:'retail trust does the cac work',abstract:'in-aisle discovery beats cold dtc for skincare',matches:['gtm','retail','strategy']},
+    {who:'priya',type:'note',title:'raise targets clean-beauty-native funds',abstract:'generalists undervalue the regulatory moat',matches:['fundraising']},
+    {who:'aisha',type:'pattern',title:'single-source actives = stockout risk',abstract:'our hero ingredient has one qualified supplier',matches:['supply chain','risk']},
+    {who:'aisha',type:'playbook',title:'90-day lead time on glass componentry',abstract:'packaging, not formula, is the launch bottleneck',matches:['supply chain','ops']},
+  ];
+  function avatar(who){const[i,c]=AV[who];return '<span class="avatar" style="background:'+c+'">'+i+'</span>';}
+  function render(f){
+    document.getElementById('rows').innerHTML=NODES.filter(n=>f==='all'||n.who===f).map(n=>
+      '<tr><td><div class="node-title">'+n.title+'</div><div class="node-abstract">'+n.abstract+'</div></td>'+
+      '<td><span class="cell-contrib">'+avatar(n.who)+NAME[n.who]+'</span></td>'+
+      '<td><span class="badge">'+n.type+'</span></td>'+
+      '<td><div class="matches">'+n.matches.map(m=>'<span class="mtag">'+m+'</span>').join('')+'</div></td></tr>').join('');
+  }
+  document.querySelectorAll('.fpill').forEach(p=>p.addEventListener('click',()=>{
+    document.querySelectorAll('.fpill').forEach(x=>x.classList.remove('active'));p.classList.add('active');render(p.dataset.f);
+  }));
+  render('all');
+
+  function openUpload(){document.getElementById('scrim').classList.add('show');}
+  function closeUpload(){document.getElementById('scrim').classList.remove('show');}
+  document.getElementById('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeUpload();});
+</script>
+</body>
+</html>
